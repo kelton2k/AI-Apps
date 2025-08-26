@@ -162,7 +162,7 @@ function App() {
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700">Time Frame</label>
-                  <Select value={timeframe} onValueChange={setTimeframe}>
+                  <Select value={timeframe} onValueChange={handleTimeframeChange}>
                     <SelectTrigger className="z-10 relative">
                       <SelectValue />
                     </SelectTrigger>
