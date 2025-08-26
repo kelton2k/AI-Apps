@@ -488,6 +488,30 @@ const StockChart = ({ analysis, rawData }) => {
                 }}
               />
               
+              {/* Last Week Close Reference Line */}
+              {lastWeekClose && (
+                <ReferenceLine
+                  y={lastWeekClose}
+                  stroke="#f97316"
+                  strokeWidth={2}
+                  strokeDasharray="8 4"
+                  label={{
+                    value: `Last Week Close $${lastWeekClose.toFixed(2)}`,
+                    position: 'insideTopRight',
+                    offset: 10,
+                    style: {
+                      textAnchor: 'end',
+                      fontSize: '12px',
+                      fill: '#f97316',
+                      fontWeight: 'bold',
+                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      padding: '2px 6px',
+                      borderRadius: '3px'
+                    }
+                  }}
+                />
+              )}
+
               {/* Support Levels - Labels inside chart */}
               {supportLevels.map((level, index) => (
                 <ReferenceLine
