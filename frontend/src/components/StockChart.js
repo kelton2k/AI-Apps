@@ -216,7 +216,7 @@ const StockChart = ({ analysis, rawData }) => {
       <CardHeader className="bg-slate-50 border-b border-slate-200">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center space-x-3">
-            <span>{analysis?.ticker} Candlestick Chart</span>
+            <span>{analysis?.ticker} TradingView Style Chart</span>
             <Badge variant="outline" className="bg-blue-50 text-blue-700">
               {analysis?.timeframe}
             </Badge>
