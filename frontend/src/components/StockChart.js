@@ -363,7 +363,7 @@ const StockChart = ({ analysis, rawData }) => {
               <span className="text-sm text-slate-600">Bearish</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-0.5 bg-orange-500"></div>
+              <div className="w-3 h-0.5 bg-gray-400"></div>
               <span className="text-sm text-slate-600">Last Week Close</span>
             </div>
             <div className="flex items-center space-x-2">
