@@ -52,21 +52,40 @@ function App() {
 
     setLoading(true);
     setError("");
-    setAnalysis(null);
+    setAnalysis(null); // Clear previous analysis immediately
 
     try {
+      console.log(`Analyzing ${ticker.toUpperCase()} on ${timeframe} timeframe...`);
       const response = await axios.post(`${API}/analyze`, {
         ticker: ticker.toUpperCase(),
         timeframe: timeframe
       });
       
+      console.log("Analysis completed:", response.data);
       setAnalysis(response.data);
       fetchRecentAnalyses(); // Refresh recent analyses
     } catch (error) {
       console.error("Analysis error:", error);
-      setError(error.response?.data?.detail || "Analysis failed. Please try again.");
+      const errorMsg = error.response?.data?.detail || "Analysis failed. Please try again.";
+      setError(errorMsg);
+      setAnalysis(null); // Clear analysis on error
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Clear analysis when ticker or timeframe changes
+  const handleTickerChange = (value) => {
+    setTicker(value.toUpperCase());
+    if (analysis) {
+      setAnalysis(null); // Clear analysis when ticker changes
+    }
+  };
+
+  const handleTimeframeChange = (value) => {
+    setTimeframe(value);
+    if (analysis) {
+      setAnalysis(null); // Clear analysis when timeframe changes
     }
   };
 
