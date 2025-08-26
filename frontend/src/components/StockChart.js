@@ -320,7 +320,7 @@ const StockChart = ({ analysis, rawData }) => {
               />
               <XAxis 
                 dataKey="date"
-                tickFormatter={(date) => format(new Date(date), 'MMM dd')}
+                tickFormatter={(date) => formatDateForTimeframe(date, analysis?.timeframe)}
                 className="text-slate-600"
                 fontSize={10}
                 tick={{ fill: '#64748b' }}
