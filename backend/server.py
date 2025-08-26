@@ -66,6 +66,7 @@ class StockAnalysisResult(BaseModel):
     overall_signal: str  # STRONG_CALL, CALL, NEUTRAL, PUT, STRONG_PUT
     confidence: float
     analysis_summary: str
+    raw_data: Optional[Dict[str, Any]] = None  # Add raw stock data for charting
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class StatusCheck(BaseModel):
