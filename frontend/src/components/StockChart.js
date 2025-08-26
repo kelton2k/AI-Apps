@@ -496,7 +496,7 @@ const StockChart = ({ analysis, rawData }) => {
               {lastWeekClose && (
                 <ReferenceLine
                   y={lastWeekClose}
-                  stroke="#f97316"
+                  stroke="#9ca3af"
                   strokeWidth={2}
                   strokeDasharray="8 4"
                   label={{
@@ -506,7 +506,7 @@ const StockChart = ({ analysis, rawData }) => {
                     style: {
                       textAnchor: 'end',
                       fontSize: '12px',
-                      fill: '#f97316',
+                      fill: '#9ca3af',
                       fontWeight: 'bold',
                       backgroundColor: 'rgba(255, 255, 255, 0.9)',
                       padding: '2px 6px',
