@@ -356,7 +356,7 @@ const StockChart = ({ analysis, rawData }) => {
                 }}
               />
               
-              {/* Support Levels */}
+              {/* Support Levels - Labels inside chart */}
               {supportLevels.map((level, index) => (
                 <ReferenceLine
                   key={`support-${index}`}
@@ -366,13 +366,22 @@ const StockChart = ({ analysis, rawData }) => {
                   strokeDasharray="5 5"
                   label={{
                     value: `Support $${level.price.toFixed(2)}`,
-                    position: 'left',
-                    className: 'text-xs fill-green-600 font-medium'
+                    position: 'insideTopLeft',
+                    offset: 10,
+                    style: {
+                      textAnchor: 'start',
+                      fontSize: '12px',
+                      fill: '#10b981',
+                      fontWeight: 'bold',
+                      backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                      padding: '2px 6px',
+                      borderRadius: '3px'
+                    }
                   }}
                 />
               ))}
               
-              {/* Resistance Levels */}
+              {/* Resistance Levels - Labels inside chart */}
               {resistanceLevels.map((level, index) => (
                 <ReferenceLine
                   key={`resistance-${index}`}
@@ -382,8 +391,17 @@ const StockChart = ({ analysis, rawData }) => {
                   strokeDasharray="5 5"
                   label={{
                     value: `Resistance $${level.price.toFixed(2)}`,
-                    position: 'right',
-                    className: 'text-xs fill-red-600 font-medium'
+                    position: 'insideTopLeft',
+                    offset: 10,
+                    style: {
+                      textAnchor: 'start',
+                      fontSize: '12px',
+                      fill: '#ef4444',
+                      fontWeight: 'bold',
+                      backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                      padding: '2px 6px',
+                      borderRadius: '3px'
+                    }
                   }}
                 />
               ))}
