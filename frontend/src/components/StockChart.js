@@ -277,47 +277,70 @@ const StockChart = ({ analysis, rawData }) => {
               <Bar 
                 dataKey="close"
                 fill="#8884d8"
+                maxBarSize={8}
                 shape={(props) => {
                   const { payload, x, y, width, height } = props;
                   if (!payload) return null;
                   
                   const isBullish = payload.close >= payload.open;
                   const color = isBullish ? '#10b981' : '#ef4444';
-                  const bodyHeight = Math.abs(payload.close - payload.open);
-                  const maxBodyHeight = Math.abs(payload.high - payload.low);
-                  const scaledHeight = (bodyHeight / maxBodyHeight) * height;
                   
-                  const candleWidth = Math.min(width * 0.7, 12);
+                  // Make candlesticks much closer together and narrower
+                  const candleWidth = Math.min(width * 0.9, 6); // Much narrower candles
                   const candleX = x + (width - candleWidth) / 2;
+                  const wickWidth = Math.max(1, candleWidth * 0.15); // Thin wicks
                   
-                  // Calculate wick positions
-                  const wickTop = payload.high;
-                  const wickBottom = payload.low;
+                  // Calculate body dimensions
+                  const bodyHeight = Math.abs(payload.close - payload.open);
                   const bodyTop = Math.max(payload.open, payload.close);
                   const bodyBottom = Math.min(payload.open, payload.close);
                   
+                  // Price range for scaling
+                  const priceRange = payload.high - payload.low;
+                  const pixelPerDollar = height / priceRange;
+                  
+                  // Calculate positions in pixels
+                  const bodyTopPixel = y + (payload.high - bodyTop) * pixelPerDollar;
+                  const bodyBottomPixel = y + (payload.high - bodyBottom) * pixelPerDollar;
+                  const highPixel = y;
+                  const lowPixel = y + height;
+                  const wickTopPixel = y + (payload.high - payload.high) * pixelPerDollar;
+                  const wickBottomPixel = y + (payload.high - payload.low) * pixelPerDollar;
+                  
+                  const bodyPixelHeight = Math.max(Math.abs(bodyBottomPixel - bodyTopPixel), 1);
+                  
                   return (
                     <g>
-                      {/* High-Low Wick */}
+                      {/* Upper wick (high to body top) */}
                       <line
                         x1={x + width / 2}
-                        y1={y - (wickTop - payload.close) / (payload.high - payload.low) * height}
+                        y1={wickTopPixel}
                         x2={x + width / 2}
-                        y2={y + height - (payload.close - wickBottom) / (payload.high - payload.low) * height}
+                        y2={bodyTopPixel}
                         stroke={color}
-                        strokeWidth={1}
+                        strokeWidth={wickWidth}
                       />
                       
-                      {/* Body Rectangle */}
+                      {/* Lower wick (body bottom to low) */}
+                      <line
+                        x1={x + width / 2}
+                        y1={bodyBottomPixel}
+                        x2={x + width / 2}
+                        y2={wickBottomPixel}
+                        stroke={color}
+                        strokeWidth={wickWidth}
+                      />
+                      
+                      {/* Candle body */}
                       <rect
                         x={candleX}
-                        y={y + (isBullish ? 0 : height - scaledHeight)}
+                        y={bodyTopPixel}
                         width={candleWidth}
-                        height={Math.max(scaledHeight, 2)}
+                        height={bodyPixelHeight}
                         fill={isBullish ? color : color}
-                        fillOpacity={isBullish ? 0.7 : 1}
+                        fillOpacity={isBullish ? 0.8 : 1}
                         stroke={color}
-                        strokeWidth={1}
+                        strokeWidth={0.5}
                       />
                     </g>
                   );
