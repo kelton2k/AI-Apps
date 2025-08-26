@@ -101,15 +101,47 @@ const CandlestickBar = (props) => {
 };
 
 const StockChart = ({ analysis, rawData }) => {
-  // Process chart data for candlesticks
+  // Process chart data for candlesticks with proper timeframe intervals
   const chartData = useMemo(() => {
-    if (!rawData || !rawData.data) return [];
+    if (!rawData || !rawData.data || !analysis) return [];
+    
+    const timeframe = analysis.timeframe.toLowerCase();
     
     // Use more data points for TradingView-style density - up to 150 candles
     return rawData.data.slice(0, 150).reverse().map((item, index) => {
-      // Create a date for each data point (most recent first in original data)
-      const date = new Date();
-      date.setDate(date.getDate() - (rawData.data.length - index));
+      // Generate proper datetime based on timeframe
+      let date = new Date();
+      
+      // Calculate proper time intervals for each timeframe
+      switch(timeframe) {
+        case '15minute':
+          // Each candle represents 15 minutes
+          date.setMinutes(date.getMinutes() - (index * 15));
+          break;
+        case '1hour':
+          // Each candle represents 1 hour
+          date.setHours(date.getHours() - index);
+          break;
+        case '4hour':
+          // Each candle represents 4 hours
+          date.setHours(date.getHours() - (index * 4));
+          break;
+        case 'daily':
+          // Each candle represents 1 day
+          date.setDate(date.getDate() - index);
+          break;
+        case 'weekly':
+          // Each candle represents 1 week (7 days)
+          date.setDate(date.getDate() - (index * 7));
+          break;
+        case 'monthly':
+          // Each candle represents 1 month
+          date.setMonth(date.getMonth() - index);
+          break;
+        default:
+          // Default to daily
+          date.setDate(date.getDate() - index);
+      }
       
       const open = parseFloat(item['1. open']);
       const high = parseFloat(item['2. high']);
@@ -117,12 +149,14 @@ const StockChart = ({ analysis, rawData }) => {
       const close = parseFloat(item['4. close']);
       
       return {
-        date: date.toISOString().split('T')[0],
+        date: date.toISOString(),
+        dateFormatted: date,
         open,
         high,
         low,
         close,
         volume: parseInt(item['5. volume']),
+        timeframe: analysis.timeframe,
         // For the bar chart representation
         upperWick: high,
         lowerWick: low,
@@ -131,7 +165,7 @@ const StockChart = ({ analysis, rawData }) => {
         isBullish: close >= open
       };
     });
-  }, [rawData]);
+  }, [rawData, analysis]);
 
   // Custom tooltip for candlestick data
   const CustomTooltip = ({ active, payload, label }) => {
