@@ -278,22 +278,23 @@ const StockChart = ({ analysis, rawData }) => {
               />
               <Tooltip content={<CustomTooltip />} />
               
-              {/* Candlestick representation using Bar components */}
+              {/* TradingView-style Candlestick representation */}
               <Bar 
                 dataKey="close"
-                fill="#8884d8"
-                maxBarSize={4}
+                fill="transparent"
+                maxBarSize={3}
                 shape={(props) => {
                   const { payload, x, y, width, height } = props;
                   if (!payload) return null;
                   
                   const isBullish = payload.close >= payload.open;
-                  const color = isBullish ? '#10b981' : '#ef4444';
+                  // TradingView colors: Blue for bullish, Black for bearish
+                  const color = isBullish ? '#2962ff' : '#000000';
                   
-                  // Make candlesticks completely fill available space with no gaps
-                  const candleWidth = Math.max(width * 0.95, 3); // Use almost full width
+                  // TradingView style: Very thin candles (2-3px max)
+                  const candleWidth = Math.min(width * 0.8, 2.5);
                   const candleX = x + (width - candleWidth) / 2;
-                  const wickWidth = Math.max(1, candleWidth * 0.1); // Very thin wicks
+                  const wickWidth = 0.8; // Hair-thin wicks like TradingView
                   
                   // Calculate body dimensions
                   const bodyHeight = Math.abs(payload.close - payload.open);
@@ -310,11 +311,11 @@ const StockChart = ({ analysis, rawData }) => {
                   const wickTopPixel = y + (payload.high - payload.high) * pixelPerDollar;
                   const wickBottomPixel = y + (payload.high - payload.low) * pixelPerDollar;
                   
-                  const bodyPixelHeight = Math.max(Math.abs(bodyBottomPixel - bodyTopPixel), 1);
+                  const bodyPixelHeight = Math.max(Math.abs(bodyBottomPixel - bodyTopPixel), 0.5);
                   
                   return (
                     <g>
-                      {/* Upper wick (high to body top) */}
+                      {/* Upper wick - hair thin like TradingView */}
                       <line
                         x1={x + width / 2}
                         y1={wickTopPixel}
@@ -324,7 +325,7 @@ const StockChart = ({ analysis, rawData }) => {
                         strokeWidth={wickWidth}
                       />
                       
-                      {/* Lower wick (body bottom to low) */}
+                      {/* Lower wick - hair thin like TradingView */}
                       <line
                         x1={x + width / 2}
                         y1={bodyBottomPixel}
@@ -334,16 +335,16 @@ const StockChart = ({ analysis, rawData }) => {
                         strokeWidth={wickWidth}
                       />
                       
-                      {/* Candle body - fill nearly all available width */}
+                      {/* TradingView-style candle body - very thin */}
                       <rect
                         x={candleX}
                         y={bodyTopPixel}
                         width={candleWidth}
                         height={bodyPixelHeight}
                         fill={isBullish ? color : color}
-                        fillOpacity={isBullish ? 0.8 : 1}
+                        fillOpacity={isBullish ? 0.9 : 1}
                         stroke={color}
-                        strokeWidth={0.2}
+                        strokeWidth={0.1}
                       />
                     </g>
                   );
