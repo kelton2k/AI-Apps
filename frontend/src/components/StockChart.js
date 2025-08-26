@@ -105,7 +105,8 @@ const StockChart = ({ analysis, rawData }) => {
   const chartData = useMemo(() => {
     if (!rawData || !rawData.data) return [];
     
-    return rawData.data.slice(0, 50).reverse().map((item, index) => {
+    // Use more data points for denser, professional look - up to 100 candles
+    return rawData.data.slice(0, 100).reverse().map((item, index) => {
       // Create a date for each data point (most recent first in original data)
       const date = new Date();
       date.setDate(date.getDate() - (rawData.data.length - index));
