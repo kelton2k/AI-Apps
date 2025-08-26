@@ -205,30 +205,6 @@ function App() {
                 )}
               </CardContent>
             </Card>
-
-            {/* Recent Analyses */}
-            {recentAnalyses.length > 0 && (
-              <Card className="mt-6 shadow-lg border-slate-200">
-                <CardHeader className="bg-slate-50 border-b border-slate-200">
-                  <CardTitle className="text-lg">Recent Analyses</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4">
-                  <div className="space-y-3">
-                    {recentAnalyses.map((item, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-100">
-                        <div>
-                          <div className="font-medium text-slate-900">{item.ticker}</div>
-                          <div className="text-sm text-slate-500">{item.timeframe}</div>
-                        </div>
-                        <Badge className={getSignalColor(item.overall_signal)}>
-                          {item.overall_signal}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
           </div>
 
           {/* Analysis Results Panel */}
