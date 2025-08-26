@@ -283,11 +283,11 @@ const StockChart = ({ analysis, rawData }) => {
               />
               <Tooltip content={<CustomTooltip />} />
               
-              {/* TradingView-style Candlestick representation */}
+              {/* TradingView-style Candlestick - No White Space */}
               <Bar 
                 dataKey="close"
                 fill="transparent"
-                maxBarSize={3}
+                maxBarSize={6}
                 shape={(props) => {
                   const { payload, x, y, width, height } = props;
                   if (!payload) return null;
@@ -296,9 +296,9 @@ const StockChart = ({ analysis, rawData }) => {
                   // TradingView colors: Blue for bullish, Black for bearish
                   const color = isBullish ? '#2962ff' : '#000000';
                   
-                  // TradingView style: Very thin candles (2-3px max)
-                  const candleWidth = Math.min(width * 0.8, 2.5);
-                  const candleX = x + (width - candleWidth) / 2;
+                  // Fill the entire available width to eliminate white space
+                  const candleWidth = width; // Use full width available
+                  const candleX = x;
                   const wickWidth = 0.8; // Hair-thin wicks like TradingView
                   
                   // Calculate body dimensions
@@ -340,7 +340,7 @@ const StockChart = ({ analysis, rawData }) => {
                         strokeWidth={wickWidth}
                       />
                       
-                      {/* TradingView-style candle body - very thin */}
+                      {/* Candle body - fills full width to eliminate gaps */}
                       <rect
                         x={candleX}
                         y={bodyTopPixel}
