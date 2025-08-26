@@ -275,8 +275,11 @@ const StockChart = ({ analysis, rawData }) => {
                 domain={[priceRange.min, priceRange.max]}
                 tickFormatter={(value) => `$${value.toFixed(2)}`}
                 className="text-slate-600"
-                fontSize={12}
+                fontSize={10}
                 tick={{ fill: '#64748b' }}
+                axisLine={false}
+                tickLine={false}
+                width={60}
               />
               <Tooltip content={<CustomTooltip />} />
               
