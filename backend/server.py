@@ -502,7 +502,8 @@ async def analyze_stock(request: StockAnalysisRequest):
             patterns=patterns,
             overall_signal=ai_analysis.get('overall_signal', 'NEUTRAL'),
             confidence=ai_analysis.get('confidence', 50),
-            analysis_summary=ai_analysis.get('summary', 'Analysis completed')
+            analysis_summary=ai_analysis.get('summary', 'Analysis completed'),
+            raw_data=stock_data  # Include raw data for charting
         )
         
         # Store in database
