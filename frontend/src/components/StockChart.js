@@ -264,6 +264,50 @@ const StockChart = ({ analysis, rawData }) => {
     return null;
   };
 
+  // Calculate last week's closing price
+  const lastWeekClose = useMemo(() => {
+    if (!chartData || chartData.length < 7) return null;
+    
+    const timeframe = analysis?.timeframe?.toLowerCase();
+    let lookbackIndex = 0;
+    
+    // Calculate appropriate lookback based on timeframe
+    switch(timeframe) {
+      case '15minute':
+        // 1 week = 7 days * 24 hours * 4 (15-min intervals per hour) = 672 intervals
+        // But for practical display, use 1 day worth of 15-min intervals = 96
+        lookbackIndex = Math.min(96, Math.floor(chartData.length * 0.7));
+        break;
+      case '1hour':
+        // 1 week = 7 days * 24 hours = 168 hours
+        // For practical display, use 1 day = 24 hours
+        lookbackIndex = Math.min(24, Math.floor(chartData.length * 0.7));
+        break;
+      case '4hour':
+        // 1 week = 7 days * 6 (4-hour intervals per day) = 42 intervals
+        lookbackIndex = Math.min(42, Math.floor(chartData.length * 0.7));
+        break;
+      case 'daily':
+        // 1 week = 7 trading days
+        lookbackIndex = Math.min(7, Math.floor(chartData.length * 0.5));
+        break;
+      case 'weekly':
+        // 1 week = 1 weekly candle ago
+        lookbackIndex = Math.min(1, Math.floor(chartData.length * 0.1));
+        break;
+      case 'monthly':
+        // For monthly, show 1 week within the month context (roughly 1/4 of data)
+        lookbackIndex = Math.min(1, Math.floor(chartData.length * 0.25));
+        break;
+      default:
+        lookbackIndex = Math.min(7, Math.floor(chartData.length * 0.5));
+    }
+    
+    // Get the closing price from the calculated lookback
+    const lastWeekData = chartData[chartData.length - 1 - lookbackIndex];
+    return lastWeekData ? lastWeekData.close : null;
+  }, [chartData, analysis?.timeframe]);
+
   // Get support and resistance levels for reference lines
   const supportLevels = analysis?.support_resistance_levels?.filter(level => level.level_type === 'SUPPORT') || [];
   const resistanceLevels = analysis?.support_resistance_levels?.filter(level => level.level_type === 'RESISTANCE') || [];
