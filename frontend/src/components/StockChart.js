@@ -247,11 +247,12 @@ const StockChart = ({ analysis, rawData }) => {
             <ComposedChart
               data={chartData}
               margin={{
-                top: 20,
-                right: 30,
-                left: 20,
-                bottom: 20,
+                top: 10,
+                right: 20,
+                left: 10,
+                bottom: 10,
               }}
+              barCategoryGap={1}
             >
               <CartesianGrid 
                 strokeDasharray="3 3" 
