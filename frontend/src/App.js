@@ -155,7 +155,7 @@ function App() {
                   <Input
                     placeholder="e.g., AAPL, MSFT, TSLA"
                     value={ticker}
-                    onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                    onChange={(e) => handleTickerChange(e.target.value)}
                     className="text-lg font-mono"
                   />
                 </div>
