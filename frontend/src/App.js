@@ -329,51 +329,55 @@ function App() {
                     
                     <TabsContent value="patterns" className="p-6">
                       <div className="space-y-4">
-                        <h3 className="text-lg font-semibold text-slate-900 mb-4">Identified Patterns</h3>
+                        <h3 className="text-lg font-semibold text-slate-900 mb-4">Identified Chart Patterns</h3>
                         {analysis.patterns.map((pattern, index) => (
-                          <div key={index} className="p-6 bg-white rounded-lg border border-slate-200 shadow-sm">
+                          <div key={index} className="p-6 bg-white rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                             <div className="flex items-center justify-between mb-4">
                               <div className="flex items-center space-x-3">
-                                <div className={`p-2 rounded-lg ${getSignalColor(pattern.signal)}`}>
+                                <div className={`p-3 rounded-lg ${getSignalColor(pattern.signal)}`}>
                                   {getSignalIcon(pattern.signal)}
                                 </div>
                                 <div>
-                                  <h4 className="text-lg font-semibold text-slate-900">{pattern.pattern_type}</h4>
-                                  <Badge className={getSignalColor(pattern.signal)}>
-                                    {pattern.signal}
-                                  </Badge>
+                                  <h4 className="text-xl font-bold text-slate-900">{pattern.pattern_type}</h4>
+                                  <div className="flex items-center space-x-2 mt-1">
+                                    <Badge className={getSignalColor(pattern.signal)}>
+                                      {pattern.signal} Signal
+                                    </Badge>
+                                    <span className="text-sm text-slate-500">•</span>
+                                    <span className="text-sm font-medium text-slate-600">{analysis.timeframe} Timeframe</span>
+                                  </div>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <div className="text-sm text-slate-500">Confidence</div>
-                                <div className="text-lg font-bold text-slate-900">{pattern.confidence}%</div>
+                                <div className="text-sm text-slate-500">Pattern Confidence</div>
+                                <div className="text-2xl font-bold text-slate-900">{pattern.confidence}%</div>
                               </div>
                             </div>
                             
-                            <p className="text-slate-700 mb-4">{pattern.description}</p>
+                            <p className="text-slate-700 mb-4 leading-relaxed">{pattern.description}</p>
                             
                             {(pattern.entry_point || pattern.target || pattern.stop_loss) && (
                               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 p-4 bg-slate-50 rounded-lg">
                                 {pattern.entry_point && (
                                   <div className="text-center">
-                                    <div className="text-sm text-slate-500">Entry Point</div>
-                                    <div className="text-lg font-semibold text-blue-600">
+                                    <div className="text-sm text-slate-500 font-medium">Entry Point</div>
+                                    <div className="text-xl font-bold text-blue-600">
                                       {formatPrice(pattern.entry_point)}
                                     </div>
                                   </div>
                                 )}
                                 {pattern.target && (
                                   <div className="text-center">
-                                    <div className="text-sm text-slate-500">Target</div>
-                                    <div className="text-lg font-semibold text-green-600">
+                                    <div className="text-sm text-slate-500 font-medium">Price Target</div>
+                                    <div className="text-xl font-bold text-green-600">
                                       {formatPrice(pattern.target)}
                                     </div>
                                   </div>
                                 )}
                                 {pattern.stop_loss && (
                                   <div className="text-center">
-                                    <div className="text-sm text-slate-500">Stop Loss</div>
-                                    <div className="text-lg font-semibold text-red-600">
+                                    <div className="text-sm text-slate-500 font-medium">Stop Loss</div>
+                                    <div className="text-xl font-bold text-red-600">
                                       {formatPrice(pattern.stop_loss)}
                                     </div>
                                   </div>
