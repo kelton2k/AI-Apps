@@ -233,7 +233,7 @@ function App() {
           {/* Analysis Results Panel */}
           <div className="lg:col-span-2">
             {analysis ? (
-              <div className="space-y-6">
+              <div className="space-y-6 fade-in">
                 {/* Stock Overview */}
                 <Card className="shadow-lg border-slate-200">
                   <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
@@ -241,7 +241,7 @@ function App() {
                       <div>
                         <CardTitle className="text-2xl font-bold">{analysis.ticker}</CardTitle>
                         <CardDescription className="text-blue-100">
-                          {analysis.timeframe} • {formatTimestamp(analysis.timestamp)}
+                          {analysis.timeframe} Analysis • {formatTimestamp(analysis.timestamp)}
                         </CardDescription>
                       </div>
                       <div className="text-right">
