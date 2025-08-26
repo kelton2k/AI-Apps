@@ -7,9 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
 import { Separator } from "./components/ui/separator";
-import { AlertCircle, TrendingUp, TrendingDown, Target, Shield, DollarSign, BarChart3, Activity } from "lucide-react";
+import { AlertCircle, TrendingUp, TrendingDown, Target, Shield, DollarSign, BarChart3, Activity, TrendingUp as ChartIcon } from "lucide-react";
 import { Alert, AlertDescription } from "./components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import StockChart from "./components/StockChart";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
