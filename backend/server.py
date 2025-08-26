@@ -87,27 +87,44 @@ async def get_stock_data(ticker: str, timeframe: str) -> Dict[str, Any]:
         elif timeframe.lower() in ['daily']:
             data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
         elif timeframe.lower() in ['4hour', '1hour', '15minute']:
-            # Use intraday for shorter timeframes
-            interval_map = {
-                '4hour': '240min',
-                '1hour': '60min', 
-                '15minute': '15min'
-            }
-            interval = interval_map.get(timeframe.lower(), '60min')
-            data, meta_data = ts.get_intraday(symbol=ticker, interval=interval, outputsize='compact')
+            # Use intraday for shorter timeframes - fallback to hourly if unavailable
+            try:
+                interval_map = {
+                    '4hour': '240min',
+                    '1hour': '60min', 
+                    '15minute': '15min'
+                }
+                interval = interval_map.get(timeframe.lower(), '60min')
+                data, meta_data = ts.get_intraday(symbol=ticker, interval=interval, outputsize='compact')
+            except Exception as intraday_error:
+                # Fallback to daily data for intraday timeframes if API plan doesn't support it
+                logging.warning(f"Intraday data not available for {timeframe}, falling back to daily: {intraday_error}")
+                data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
         else:
             data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
         
         if data.empty:
-            raise ValueError(f"No data found for ticker {ticker}")
+            raise ValueError(f"No trading data available for ticker '{ticker}'. Please verify the ticker symbol and try again.")
             
         return {
             'data': data.head(100).to_dict('records'),  # Get last 100 data points
             'meta_data': dict(meta_data) if meta_data else {},
             'current_price': float(data.iloc[0]['4. close']) if not data.empty else 0.0
         }
+    except ValueError as ve:
+        # Re-raise value errors (our custom messages)
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Error fetching stock data: {str(e)}")
+        # Handle API-specific errors with user-friendly messages
+        error_msg = str(e)
+        if "invalid API call" in error_msg.lower() or "invalid symbol" in error_msg.lower():
+            raise HTTPException(status_code=400, detail=f"Invalid stock ticker '{ticker}'. Please enter a valid stock symbol (e.g., AAPL, MSFT, TSLA).")
+        elif "rate limit" in error_msg.lower() or "api call frequency" in error_msg.lower():
+            raise HTTPException(status_code=429, detail="API rate limit exceeded. Please wait a moment and try again.")
+        elif "network" in error_msg.lower() or "timeout" in error_msg.lower():
+            raise HTTPException(status_code=503, detail="Unable to fetch stock data. Please check your internet connection and try again.")
+        else:
+            raise HTTPException(status_code=500, detail=f"Failed to fetch stock data for '{ticker}'. Please try again or contact support if the issue persists.")
 
 async def analyze_patterns_with_ai(ticker: str, stock_data: Dict[str, Any], timeframe: str) -> Dict[str, Any]:
     """Use AI to analyze stock patterns"""
