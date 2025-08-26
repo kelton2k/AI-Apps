@@ -282,7 +282,7 @@ const StockChart = ({ analysis, rawData }) => {
               <Bar 
                 dataKey="close"
                 fill="#8884d8"
-                maxBarSize={8}
+                maxBarSize={4}
                 shape={(props) => {
                   const { payload, x, y, width, height } = props;
                   if (!payload) return null;
@@ -290,10 +290,10 @@ const StockChart = ({ analysis, rawData }) => {
                   const isBullish = payload.close >= payload.open;
                   const color = isBullish ? '#10b981' : '#ef4444';
                   
-                  // Make candlesticks much closer together and narrower
-                  const candleWidth = Math.min(width * 0.9, 6); // Much narrower candles
+                  // Make candlesticks completely fill available space with no gaps
+                  const candleWidth = Math.max(width * 0.95, 3); // Use almost full width
                   const candleX = x + (width - candleWidth) / 2;
-                  const wickWidth = Math.max(1, candleWidth * 0.15); // Thin wicks
+                  const wickWidth = Math.max(1, candleWidth * 0.1); // Very thin wicks
                   
                   // Calculate body dimensions
                   const bodyHeight = Math.abs(payload.close - payload.open);
@@ -307,8 +307,6 @@ const StockChart = ({ analysis, rawData }) => {
                   // Calculate positions in pixels
                   const bodyTopPixel = y + (payload.high - bodyTop) * pixelPerDollar;
                   const bodyBottomPixel = y + (payload.high - bodyBottom) * pixelPerDollar;
-                  const highPixel = y;
-                  const lowPixel = y + height;
                   const wickTopPixel = y + (payload.high - payload.high) * pixelPerDollar;
                   const wickBottomPixel = y + (payload.high - payload.low) * pixelPerDollar;
                   
@@ -336,7 +334,7 @@ const StockChart = ({ analysis, rawData }) => {
                         strokeWidth={wickWidth}
                       />
                       
-                      {/* Candle body */}
+                      {/* Candle body - fill nearly all available width */}
                       <rect
                         x={candleX}
                         y={bodyTopPixel}
@@ -345,7 +343,7 @@ const StockChart = ({ analysis, rawData }) => {
                         fill={isBullish ? color : color}
                         fillOpacity={isBullish ? 0.8 : 1}
                         stroke={color}
-                        strokeWidth={0.5}
+                        strokeWidth={0.2}
                       />
                     </g>
                   );
