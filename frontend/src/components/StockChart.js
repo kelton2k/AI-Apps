@@ -167,6 +167,30 @@ const StockChart = ({ analysis, rawData }) => {
     });
   }, [rawData, analysis]);
 
+  // Custom date formatter based on timeframe
+  const formatDateForTimeframe = (date, timeframe) => {
+    const dateObj = new Date(date);
+    
+    switch(timeframe?.toLowerCase()) {
+      case '15minute':
+      case '1hour':
+      case '4hour':
+        // Show time for intraday timeframes
+        return format(dateObj, 'HH:mm');
+      case 'daily':
+        // Show date for daily
+        return format(dateObj, 'MMM dd');
+      case 'weekly':
+        // Show week for weekly
+        return format(dateObj, 'MMM dd');
+      case 'monthly':
+        // Show month for monthly
+        return format(dateObj, 'MMM yyyy');
+      default:
+        return format(dateObj, 'MMM dd');
+    }
+  };
+
   // Custom tooltip for candlestick data
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
