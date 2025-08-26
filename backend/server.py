@@ -265,62 +265,86 @@ async def analyze_patterns_with_ai(ticker: str, stock_data: Dict[str, Any], time
                 "volume": int(data_point.get('5. volume', 0))
             })
         
-        analysis_prompt = f"""
-        You are an expert technical analyst specializing in stock chart patterns and options trading. You MUST identify specific chart patterns.
+        # Calculate timeframe-specific parameters for analysis
+        timeframe_params = {
+            'monthly': {'lookback': 24, 'volatility': 0.15, 'min_touches': 2},
+            'weekly': {'lookback': 20, 'volatility': 0.08, 'min_touches': 2}, 
+            'daily': {'lookback': 20, 'volatility': 0.04, 'min_touches': 3},
+            '4hour': {'lookback': 15, 'volatility': 0.03, 'min_touches': 2},
+            '1hour': {'lookback': 12, 'volatility': 0.02, 'min_touches': 2},
+            '15minute': {'lookback': 10, 'volatility': 0.015, 'min_touches': 2}
+        }
         
-        Analyze {ticker} stock on {timeframe} timeframe:
+        params = timeframe_params.get(timeframe.lower(), timeframe_params['daily'])
+        
+        analysis_prompt = f"""
+        You are an expert technical analyst specializing in support/resistance levels and chart patterns for {timeframe} timeframe analysis.
+        
+        CRITICAL: Analyze {ticker} stock on {timeframe} timeframe with {params['lookback']} periods lookback:
         Current Price: ${current_price:.2f}
         
-        Price Data (Most Recent 20 periods, Day 1 = Most Recent):
+        Price Data (Most Recent {len(price_analysis)} periods, Day 1 = Most Recent):
         {json.dumps(price_analysis, indent=2)}
         
-        CRITICAL INSTRUCTIONS:
-        1. IDENTIFY SPECIFIC CHART PATTERNS - You must find one of these patterns:
-           - "Head and Shoulders" (bearish reversal - three peaks, middle highest)
-           - "Inverse Head and Shoulders" (bullish reversal - three valleys, middle lowest)  
-           - "Double Top" (bearish - two similar highs with valley between)
-           - "Double Bottom" (bullish - two similar lows with peak between)
-           - "Triangle Pattern" (consolidation - converging trend lines)
-           - "Flag Pattern" (continuation - rectangular consolidation after strong move)
-           - "Pennant Pattern" (continuation - triangular consolidation after strong move)
-           - "Cup and Handle" (bullish - U-shaped base with small pullback)
-           - "Ascending Triangle" (bullish - flat top with rising bottoms)
-           - "Descending Triangle" (bearish - flat bottom with declining tops)
-           - "Rising Wedge" (bearish - upward sloping with converging lines)
-           - "Falling Wedge" (bullish - downward sloping with converging lines)
+        TIMEFRAME-SPECIFIC ANALYSIS FOR {timeframe.upper()}:
         
-        2. ANALYZE PRICE ACTION:
-           - Look at the sequence of highs and lows
-           - Identify if recent highs/lows form recognizable patterns
-           - Consider volume confirmation
-           - Assess pattern completion status
+        1. SUPPORT & RESISTANCE LEVEL IDENTIFICATION:
+           For {timeframe} timeframe, identify {params['min_touches']}+ touch points:
+           
+           SUPPORT LEVELS (Price floors where buying interest emerges):
+           - Analyze lows from last {params['lookback']} periods
+           - Look for price levels tested {params['min_touches']}+ times without breaking
+           - Consider psychological levels (round numbers like $100, $150, $200)
+           - Account for {timeframe} volatility of ~{params['volatility']*100:.1f}%
+           - Rate strength: STRONG (3+ touches), MODERATE (2 touches), WEAK (1 touch)
+           
+           RESISTANCE LEVELS (Price ceilings where selling pressure increases):
+           - Analyze highs from last {params['lookback']} periods  
+           - Look for price levels that rejected advances {params['min_touches']}+ times
+           - Consider previous breakout levels that may now act as resistance
+           - Factor in {timeframe} typical price swings
+           - Rate strength based on number of tests and rejection strength
+
+        2. TIMEFRAME-SPECIFIC PATTERN ANALYSIS:
+           For {timeframe} timeframe, look for patterns appropriate to this time horizon:
+           - {timeframe} Head and Shoulders (3+ period formation)
+           - {timeframe} Double Top/Bottom (2+ period formation)
+           - {timeframe} Triangle patterns (5+ period formation)
+           - {timeframe} Flag/Pennant patterns (3-8 period consolidation)
+           - Consider pattern reliability for {timeframe} trading
+
+        3. TRADING SIGNAL GENERATION:
+           Based on {timeframe} analysis:
+           - Entry points suitable for {timeframe} holding period
+           - Stop losses appropriate for {timeframe} volatility (~{params['volatility']*100:.1f}%)
+           - Price targets based on {timeframe} typical moves
+           - Risk/reward ratios suitable for {timeframe} trading
         
-        3. DETERMINE CLEAR SIGNALS:
-           - STRONG_CALL: Very bullish pattern with high confidence
-           - CALL: Bullish pattern with good confidence  
-           - NEUTRAL: No clear pattern or mixed signals
-           - PUT: Bearish pattern with good confidence
-           - STRONG_PUT: Very bearish pattern with high confidence
-        
-        You MUST respond with this exact JSON format and identify a SPECIFIC pattern name:
+        RESPOND WITH THIS EXACT JSON FORMAT:
         {{
             "support_levels": [
-                {{"price": {current_price * 0.95:.2f}, "strength": "MODERATE", "touches": 2, "description": "Key support from recent lows at ${current_price * 0.95:.2f}"}},
-                {{"price": {current_price * 0.92:.2f}, "strength": "STRONG", "touches": 3, "description": "Major support zone from previous consolidation"}}
+                {{"price": {current_price * 0.96:.2f}, "strength": "STRONG", "touches": 3, "description": "Major {timeframe} support from multiple tests at ${current_price * 0.96:.2f} level"}},
+                {{"price": {current_price * 0.92:.2f}, "strength": "MODERATE", "touches": 2, "description": "Secondary {timeframe} support zone established over {params['lookback']} periods"}}
             ],
             "resistance_levels": [
-                {{"price": {current_price * 1.05:.2f}, "strength": "MODERATE", "touches": 2, "description": "Resistance from recent highs at ${current_price * 1.05:.2f}"}},
-                {{"price": {current_price * 1.08:.2f}, "strength": "STRONG", "touches": 3, "description": "Strong overhead resistance level"}}
+                {{"price": {current_price * 1.04:.2f}, "strength": "STRONG", "touches": 3, "description": "Key {timeframe} resistance at ${current_price * 1.04:.2f} from multiple rejections"}},
+                {{"price": {current_price * 1.08:.2f}, "strength": "MODERATE", "touches": 2, "description": "Upper {timeframe} resistance zone from recent highs"}}
             ],
             "patterns": [
-                {{"type": "[SPECIFIC_PATTERN_NAME]", "confidence": 75, "description": "Clear [pattern name] formation identified with [specific details about the pattern]", "signal": "CALL", "entry_point": {current_price:.2f}, "target": {current_price * 1.06:.2f}, "stop_loss": {current_price * 0.96:.2f}}}
+                {{"type": "[SPECIFIC_PATTERN_NAME]", "confidence": 75, "description": "{timeframe} timeframe shows [pattern details] with {params['lookback']} period analysis", "signal": "CALL", "entry_point": {current_price:.2f}, "target": {current_price * 1.06:.2f}, "stop_loss": {current_price * 0.96:.2f}}}
             ],
             "overall_signal": "CALL",
             "confidence": 75,
-            "summary": "Identified [specific pattern] on {ticker} {timeframe} chart. Pattern suggests [bullish/bearish] outlook with entry around ${current_price:.2f}."
+            "summary": "{timeframe} analysis of {ticker}: Identified [pattern] with support at ${current_price * 0.96:.2f} and resistance at ${current_price * 1.04:.2f}. {timeframe} trend suggests [direction] with {params['volatility']*100:.1f}% typical volatility."
         }}
         
-        REMEMBER: You must identify a SPECIFIC chart pattern name, not generic terms. Analyze the price sequence carefully.
+        CRITICAL REQUIREMENTS:
+        - Support/Resistance levels MUST be specific to {timeframe} 
+        - Use {params['lookback']} period lookback for level identification
+        - Account for {timeframe} typical volatility of {params['volatility']*100:.1f}%
+        - Minimum {params['min_touches']} touches to confirm level strength
+        - Patterns must be appropriate for {timeframe} duration
+        - Entry/exit points suitable for {timeframe} trading horizon
         """
         
         # Use GPT-4o for analysis
