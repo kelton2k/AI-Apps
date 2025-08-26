@@ -506,9 +506,12 @@ async def analyze_stock(request: StockAnalysisRequest):
             raw_data=stock_data  # Include raw data for charting
         )
         
-        # Store in database
+        # Store in database (exclude raw_data to save space)
         result_dict = result.dict()
         result_dict = prepare_for_mongo(result_dict)
+        # Remove raw_data from database storage to save space
+        if 'raw_data' in result_dict:
+            del result_dict['raw_data']
         await db.stock_analyses.insert_one(result_dict)
         
         return result
