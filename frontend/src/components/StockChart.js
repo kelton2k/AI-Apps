@@ -199,9 +199,36 @@ const StockChart = ({ analysis, rawData }) => {
       const change = data.close - data.open;
       const changePercent = ((change / data.open) * 100).toFixed(2);
       
+      // Format date/time based on timeframe
+      let timeLabel = '';
+      const timeframe = analysis?.timeframe?.toLowerCase();
+      
+      switch(timeframe) {
+        case '15minute':
+          timeLabel = format(new Date(label), 'MMM dd, HH:mm') + ' (15min)';
+          break;
+        case '1hour':
+          timeLabel = format(new Date(label), 'MMM dd, HH:mm') + ' (1hour)';
+          break;
+        case '4hour':
+          timeLabel = format(new Date(label), 'MMM dd, HH:mm') + ' (4hour)';
+          break;
+        case 'daily':
+          timeLabel = format(new Date(label), 'MMM dd, yyyy') + ' (Daily)';
+          break;
+        case 'weekly':
+          timeLabel = format(new Date(label), 'MMM dd, yyyy') + ' (Weekly)';
+          break;
+        case 'monthly':
+          timeLabel = format(new Date(label), 'MMM yyyy') + ' (Monthly)';
+          break;
+        default:
+          timeLabel = format(new Date(label), 'MMM dd, yyyy');
+      }
+      
       return (
         <div className="bg-white p-4 border border-slate-200 rounded-lg shadow-lg">
-          <p className="font-medium text-slate-900 mb-2">{format(new Date(label), 'MMM dd, yyyy')}</p>
+          <p className="font-medium text-slate-900 mb-2">{timeLabel}</p>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <span className="text-slate-500">Open:</span>
@@ -227,6 +254,9 @@ const StockChart = ({ analysis, rawData }) => {
           </div>
           <div className="text-xs text-slate-500 mt-1">
             Volume: {data.volume?.toLocaleString()}
+          </div>
+          <div className="text-xs text-slate-500">
+            Timeframe: {analysis?.timeframe}
           </div>
         </div>
       );
