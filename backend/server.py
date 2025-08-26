@@ -78,57 +78,104 @@ class StatusCheckCreate(BaseModel):
 
 # Helper Functions
 async def get_stock_data(ticker: str, timeframe: str) -> Dict[str, Any]:
-    """Fetch stock data from Alpha Vantage based on timeframe with fallback for rate limits"""
+    """Fetch stock data from Alpha Vantage based on timeframe with robust fallback"""
     try:
-        # Try Alpha Vantage API first
-        if timeframe.lower() in ['monthly']:
-            data, meta_data = ts.get_monthly(symbol=ticker)
-        elif timeframe.lower() in ['weekly']:
-            data, meta_data = ts.get_weekly(symbol=ticker)
-        elif timeframe.lower() in ['daily']:
-            data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
-        elif timeframe.lower() in ['4hour', '1hour', '15minute']:
-            # Use intraday for shorter timeframes - fallback to daily if unavailable
-            try:
-                interval_map = {
-                    '4hour': '240min',
-                    '1hour': '60min', 
-                    '15minute': '15min'
-                }
-                interval = interval_map.get(timeframe.lower(), '60min')
-                data, meta_data = ts.get_intraday(symbol=ticker, interval=interval, outputsize='compact')
-            except Exception as intraday_error:
-                # Fallback to daily data for intraday timeframes if API plan doesn't support it
-                logging.warning(f"Intraday data not available for {timeframe}, falling back to daily: {intraday_error}")
-                data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
-        else:
-            data, meta_data = ts.get_daily(symbol=ticker, outputsize='compact')
+        # Direct API call to bypass alpha_vantage library issues
+        import requests
         
-        # Check if data is empty or API returned an error message
-        if data.empty or 'Information' in str(data):
-            logging.warning(f"Alpha Vantage API returned empty data or rate limit message for {ticker}")
-            return generate_fallback_stock_data(ticker, timeframe)
-            
-        return {
-            'data': data.head(100).to_dict('records'),  # Get last 100 data points
-            'meta_data': dict(meta_data) if meta_data else {},
-            'current_price': float(data.iloc[0]['4. close']) if not data.empty else 0.0
+        # Map timeframes to Alpha Vantage functions
+        function_map = {
+            'monthly': 'TIME_SERIES_MONTHLY',
+            'weekly': 'TIME_SERIES_WEEKLY', 
+            'daily': 'TIME_SERIES_DAILY',
+            '4hour': 'TIME_SERIES_INTRADAY',
+            '1hour': 'TIME_SERIES_INTRADAY',
+            '15minute': 'TIME_SERIES_INTRADAY'
         }
-    except ValueError as ve:
-        # Re-raise value errors (our custom messages)
-        raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        # Handle API-specific errors
-        error_msg = str(e).lower()
-        if "rate limit" in error_msg or "api call frequency" in error_msg or "25 requests per day" in error_msg:
-            logging.warning(f"Alpha Vantage rate limit hit for {ticker}, using fallback data")
+        
+        function = function_map.get(timeframe.lower(), 'TIME_SERIES_DAILY')
+        url = f"https://www.alphavantage.co/query?function={function}&symbol={ticker}&apikey={ALPHA_VANTAGE_API_KEY}"
+        
+        # Add interval for intraday data
+        if timeframe.lower() in ['4hour', '1hour', '15minute']:
+            interval_map = {'4hour': '240min', '1hour': '60min', '15minute': '15min'}
+            interval = interval_map.get(timeframe.lower(), '60min')
+            url += f"&interval={interval}"
+        
+        # Add outputsize parameter
+        url += "&outputsize=compact"
+        
+        response = requests.get(url, timeout=10)
+        data = response.json()
+        
+        # Check for rate limit or error messages
+        if 'Information' in data:
+            info_msg = data['Information']
+            if '25 requests per day' in info_msg or 'rate limit' in info_msg.lower():
+                logging.warning(f"Alpha Vantage rate limit hit, using fallback data for {ticker} {timeframe}")
+                return generate_fallback_stock_data(ticker, timeframe)
+            else:
+                logging.warning(f"Alpha Vantage info message: {info_msg}")
+                return generate_fallback_stock_data(ticker, timeframe)
+        
+        # Check for error response
+        if 'Error Message' in data:
+            error_msg = data['Error Message']
+            if 'invalid symbol' in error_msg.lower():
+                raise HTTPException(status_code=400, detail=f"Invalid stock ticker '{ticker}'. Please enter a valid stock symbol.")
+            else:
+                logging.warning(f"Alpha Vantage error: {error_msg}")
+                return generate_fallback_stock_data(ticker, timeframe)
+        
+        # Extract time series data
+        time_series_key = None
+        for key in data.keys():
+            if 'Time Series' in key:
+                time_series_key = key
+                break
+        
+        if not time_series_key or not data.get(time_series_key):
+            logging.warning(f"No time series data found for {ticker} {timeframe}, using fallback")
             return generate_fallback_stock_data(ticker, timeframe)
-        elif "invalid API call" in error_msg or "invalid symbol" in error_msg:
-            raise HTTPException(status_code=400, detail=f"Invalid stock ticker '{ticker}'. Please enter a valid stock symbol (e.g., AAPL, MSFT, TSLA).")
-        elif "network" in error_msg or "timeout" in error_msg:
-            raise HTTPException(status_code=503, detail="Unable to fetch stock data. Please check your internet connection and try again.")
+        
+        time_series = data[time_series_key]
+        
+        # Convert to our expected format
+        data_points = []
+        dates = sorted(time_series.keys(), reverse=True)  # Most recent first
+        
+        for date in dates[:100]:  # Get last 100 data points
+            point = time_series[date]
+            data_points.append({
+                '1. open': point.get('1. open', '0'),
+                '2. high': point.get('2. high', '0'),
+                '3. low': point.get('3. low', '0'),
+                '4. close': point.get('4. close', '0'),
+                '5. volume': point.get('5. volume', '0')
+            })
+        
+        if not data_points:
+            logging.warning(f"No data points extracted for {ticker} {timeframe}, using fallback")
+            return generate_fallback_stock_data(ticker, timeframe)
+        
+        current_price = float(data_points[0]['4. close'])
+        
+        return {
+            'data': data_points,
+            'meta_data': data.get('Meta Data', {}),
+            'current_price': current_price
+        }
+        
+    except requests.exceptions.RequestException as e:
+        logging.warning(f"Network error fetching {ticker} data: {str(e)}, using fallback")
+        return generate_fallback_stock_data(ticker, timeframe)
+    except Exception as e:
+        error_msg = str(e).lower()
+        if "rate limit" in error_msg or "25 requests per day" in error_msg:
+            logging.warning(f"Rate limit detected for {ticker}, using fallback data")
+            return generate_fallback_stock_data(ticker, timeframe)
         else:
-            logging.warning(f"Alpha Vantage API error for {ticker}: {error_msg}, using fallback data")
+            logging.warning(f"Unexpected error fetching {ticker} data: {str(e)}, using fallback")
             return generate_fallback_stock_data(ticker, timeframe)
 
 def generate_fallback_stock_data(ticker: str, timeframe: str) -> Dict[str, Any]:
