@@ -1,21 +1,107 @@
 import React, { useMemo } from 'react';
 import { 
   ResponsiveContainer, 
-  LineChart, 
-  Line, 
+  ComposedChart,
   XAxis, 
   YAxis, 
   CartesianGrid, 
   Tooltip, 
   ReferenceLine,
-  Legend
+  Cell,
+  Bar
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 
+// Custom Candlestick Component
+const Candlestick = (props) => {
+  const { payload, x, y, width, height } = props;
+  
+  if (!payload || !payload.open || !payload.high || !payload.low || !payload.close) {
+    return null;
+  }
+  
+  const { open, high, low, close } = payload;
+  
+  // Determine if it's a bullish (green) or bearish (red) candle
+  const isBullish = close >= open;
+  const color = isBullish ? '#10b981' : '#ef4444'; // Green for bullish, red for bearish
+  
+  // Calculate positions
+  const bodyTop = Math.max(open, close);
+  const bodyBottom = Math.min(open, close);
+  const bodyHeight = Math.abs(close - open);
+  
+  // Scale values to chart coordinates
+  const chartHeight = height || 300;
+  const chartTop = y || 0;
+  const priceRange = high - low;
+  const scale = chartHeight / priceRange;
+  
+  // Calculate pixel positions
+  const highY = chartTop + (high - high) * scale;
+  const lowY = chartTop + (high - low) * scale;
+  const bodyTopY = chartTop + (high - bodyTop) * scale;
+  const bodyBottomY = chartTop + (high - bodyBottom) * scale;
+  
+  const candleWidth = Math.max(width * 0.6, 2);
+  const wickWidth = Math.max(1, candleWidth * 0.1);
+  const candleX = x + width / 2 - candleWidth / 2;
+  const wickX = x + width / 2 - wickWidth / 2;
+  
+  return (
+    <g>
+      {/* High-Low Wick */}
+      <line
+        x1={x + width / 2}
+        y1={highY}
+        x2={x + width / 2}
+        y2={lowY}
+        stroke={color}
+        strokeWidth={wickWidth}
+      />
+      
+      {/* Body Rectangle */}
+      <rect
+        x={candleX}
+        y={bodyTopY}
+        width={candleWidth}
+        height={Math.max(bodyHeight * scale, 1)}
+        fill={isBullish ? color : color}
+        fillOpacity={isBullish ? 0.8 : 1}
+        stroke={color}
+        strokeWidth={1}
+      />
+    </g>
+  );
+};
+
+// Custom Candlestick Bar Component for Recharts
+const CandlestickBar = (props) => {
+  const { payload, x, y, width, height } = props;
+  
+  if (!payload) return null;
+  
+  const isBullish = payload.close >= payload.open;
+  const color = isBullish ? '#10b981' : '#ef4444';
+  
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      fill={color}
+      fillOpacity={0.8}
+      stroke={color}
+      strokeWidth={1}
+    />
+  );
+};
+
 const StockChart = ({ analysis, rawData }) => {
-  // Process chart data
+  // Process chart data for candlesticks
   const chartData = useMemo(() => {
     if (!rawData || !rawData.data) return [];
     
@@ -24,25 +110,40 @@ const StockChart = ({ analysis, rawData }) => {
       const date = new Date();
       date.setDate(date.getDate() - (rawData.data.length - index));
       
+      const open = parseFloat(item['1. open']);
+      const high = parseFloat(item['2. high']);
+      const low = parseFloat(item['3. low']);
+      const close = parseFloat(item['4. close']);
+      
       return {
         date: date.toISOString().split('T')[0],
-        price: parseFloat(item['4. close']),
-        high: parseFloat(item['2. high']),
-        low: parseFloat(item['3. low']),
-        open: parseFloat(item['1. open']),
-        volume: parseInt(item['5. volume'])
+        open,
+        high,
+        low,
+        close,
+        volume: parseInt(item['5. volume']),
+        // For the bar chart representation
+        upperWick: high,
+        lowerWick: low,
+        bodyTop: Math.max(open, close),
+        bodyBottom: Math.min(open, close),
+        isBullish: close >= open
       };
     });
   }, [rawData]);
 
-  // Custom tooltip
+  // Custom tooltip for candlestick data
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
+      const isBullish = data.close >= data.open;
+      const change = data.close - data.open;
+      const changePercent = ((change / data.open) * 100).toFixed(2);
+      
       return (
-        <div className="bg-white p-3 border border-slate-200 rounded-lg shadow-lg">
-          <p className="font-medium text-slate-900">{format(new Date(label), 'MMM dd, yyyy')}</p>
-          <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+        <div className="bg-white p-4 border border-slate-200 rounded-lg shadow-lg">
+          <p className="font-medium text-slate-900 mb-2">{format(new Date(label), 'MMM dd, yyyy')}</p>
+          <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
               <span className="text-slate-500">Open:</span>
               <span className="font-medium text-slate-900 ml-1">${data.open?.toFixed(2)}</span>
@@ -57,8 +158,16 @@ const StockChart = ({ analysis, rawData }) => {
             </div>
             <div>
               <span className="text-slate-500">Close:</span>
-              <span className="font-medium text-slate-900 ml-1">${data.price?.toFixed(2)}</span>
+              <span className="font-medium text-slate-900 ml-1">${data.close?.toFixed(2)}</span>
             </div>
+          </div>
+          <div className="mt-2 pt-2 border-t border-slate-200">
+            <div className={`text-sm font-medium ${isBullish ? 'text-green-600' : 'text-red-600'}`}>
+              {isBullish ? '↗' : '↘'} {change >= 0 ? '+' : ''}{change.toFixed(2)} ({changePercent}%)
+            </div>
+          </div>
+          <div className="text-xs text-slate-500 mt-1">
+            Volume: {data.volume?.toLocaleString()}
           </div>
         </div>
       );
@@ -90,7 +199,7 @@ const StockChart = ({ analysis, rawData }) => {
       <Card className="shadow-lg border-slate-200">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <span>Price Chart</span>
+            <span>Candlestick Chart</span>
             <Badge variant="outline">No Data</Badge>
           </CardTitle>
         </CardHeader>
@@ -106,15 +215,19 @@ const StockChart = ({ analysis, rawData }) => {
       <CardHeader className="bg-slate-50 border-b border-slate-200">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center space-x-3">
-            <span>{analysis?.ticker} Price Chart</span>
+            <span>{analysis?.ticker} Candlestick Chart</span>
             <Badge variant="outline" className="bg-blue-50 text-blue-700">
               {analysis?.timeframe}
             </Badge>
           </CardTitle>
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-              <span className="text-sm text-slate-600">Price</span>
+              <div className="w-3 h-3 bg-green-500 rounded-sm"></div>
+              <span className="text-sm text-slate-600">Bullish</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-red-500 rounded-sm"></div>
+              <span className="text-sm text-slate-600">Bearish</span>
             </div>
             <div className="flex items-center space-x-2">
               <div className="w-3 h-0.5 bg-green-500"></div>
@@ -130,7 +243,7 @@ const StockChart = ({ analysis, rawData }) => {
       <CardContent className="p-6">
         <div className="h-96">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart
+            <ComposedChart
               data={chartData}
               margin={{
                 top: 20,
@@ -160,18 +273,54 @@ const StockChart = ({ analysis, rawData }) => {
               />
               <Tooltip content={<CustomTooltip />} />
               
-              {/* Price Line */}
-              <Line
-                type="monotone"
-                dataKey="price"
-                stroke="#3b82f6"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ 
-                  r: 4, 
-                  fill: '#3b82f6',
-                  stroke: '#ffffff',
-                  strokeWidth: 2 
+              {/* Candlestick representation using Bar components */}
+              <Bar 
+                dataKey="close"
+                fill="#8884d8"
+                shape={(props) => {
+                  const { payload, x, y, width, height } = props;
+                  if (!payload) return null;
+                  
+                  const isBullish = payload.close >= payload.open;
+                  const color = isBullish ? '#10b981' : '#ef4444';
+                  const bodyHeight = Math.abs(payload.close - payload.open);
+                  const maxBodyHeight = Math.abs(payload.high - payload.low);
+                  const scaledHeight = (bodyHeight / maxBodyHeight) * height;
+                  
+                  const candleWidth = Math.min(width * 0.7, 12);
+                  const candleX = x + (width - candleWidth) / 2;
+                  
+                  // Calculate wick positions
+                  const wickTop = payload.high;
+                  const wickBottom = payload.low;
+                  const bodyTop = Math.max(payload.open, payload.close);
+                  const bodyBottom = Math.min(payload.open, payload.close);
+                  
+                  return (
+                    <g>
+                      {/* High-Low Wick */}
+                      <line
+                        x1={x + width / 2}
+                        y1={y - (wickTop - payload.close) / (payload.high - payload.low) * height}
+                        x2={x + width / 2}
+                        y2={y + height - (payload.close - wickBottom) / (payload.high - payload.low) * height}
+                        stroke={color}
+                        strokeWidth={1}
+                      />
+                      
+                      {/* Body Rectangle */}
+                      <rect
+                        x={candleX}
+                        y={y + (isBullish ? 0 : height - scaledHeight)}
+                        width={candleWidth}
+                        height={Math.max(scaledHeight, 2)}
+                        fill={isBullish ? color : color}
+                        fillOpacity={isBullish ? 0.7 : 1}
+                        stroke={color}
+                        strokeWidth={1}
+                      />
+                    </g>
+                  );
                 }}
               />
               
@@ -206,7 +355,7 @@ const StockChart = ({ analysis, rawData }) => {
                   }}
                 />
               ))}
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
         
