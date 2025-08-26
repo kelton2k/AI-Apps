@@ -134,51 +134,74 @@ async def analyze_patterns_with_ai(ticker: str, stock_data: Dict[str, Any], time
         current_price = stock_data['current_price']
         
         # Create analysis prompt
-        analysis_prompt = f"""
-        You are an expert technical analyst specializing in stock chart patterns and options trading.
+        # Format price data for better analysis
+        price_analysis = []
+        for i, data_point in enumerate(recent_data[:20]):
+            price_analysis.append({
+                "day": i+1,
+                "open": float(data_point.get('1. open', 0)),
+                "high": float(data_point.get('2. high', 0)),
+                "low": float(data_point.get('3. low', 0)),
+                "close": float(data_point.get('4. close', 0)),
+                "volume": int(data_point.get('5. volume', 0))
+            })
         
-        Analyze the following stock data for {ticker} on {timeframe} timeframe:
+        analysis_prompt = f"""
+        You are an expert technical analyst specializing in stock chart patterns and options trading. You MUST identify specific chart patterns.
+        
+        Analyze {ticker} stock on {timeframe} timeframe:
         Current Price: ${current_price:.2f}
         
-        Recent Price Data (OHLCV):
-        {json.dumps(recent_data[:10], indent=2)}
+        Price Data (Most Recent 20 periods, Day 1 = Most Recent):
+        {json.dumps(price_analysis, indent=2)}
         
-        Perform comprehensive technical analysis and provide:
+        CRITICAL INSTRUCTIONS:
+        1. IDENTIFY SPECIFIC CHART PATTERNS - You must find one of these patterns:
+           - "Head and Shoulders" (bearish reversal - three peaks, middle highest)
+           - "Inverse Head and Shoulders" (bullish reversal - three valleys, middle lowest)  
+           - "Double Top" (bearish - two similar highs with valley between)
+           - "Double Bottom" (bullish - two similar lows with peak between)
+           - "Triangle Pattern" (consolidation - converging trend lines)
+           - "Flag Pattern" (continuation - rectangular consolidation after strong move)
+           - "Pennant Pattern" (continuation - triangular consolidation after strong move)
+           - "Cup and Handle" (bullish - U-shaped base with small pullback)
+           - "Ascending Triangle" (bullish - flat top with rising bottoms)
+           - "Descending Triangle" (bearish - flat bottom with declining tops)
+           - "Rising Wedge" (bearish - upward sloping with converging lines)
+           - "Falling Wedge" (bullish - downward sloping with converging lines)
         
-        1. SUPPORT & RESISTANCE LEVELS:
-           - Identify key support levels (price levels that act as floor)
-           - Identify key resistance levels (price levels that act as ceiling)
-           - Rate strength as STRONG, MODERATE, or WEAK
-           - Count how many times price touched these levels
+        2. ANALYZE PRICE ACTION:
+           - Look at the sequence of highs and lows
+           - Identify if recent highs/lows form recognizable patterns
+           - Consider volume confirmation
+           - Assess pattern completion status
         
-        2. CHART PATTERNS:
-           - Look for Head and Shoulders (bearish reversal)
-           - Look for Double Top (bearish reversal) 
-           - Look for Double Bottom (bullish reversal)
-           - Look for M Pattern (bearish)
-           - Look for W Pattern (bullish)
-           - Assess pattern completion and reliability
+        3. DETERMINE CLEAR SIGNALS:
+           - STRONG_CALL: Very bullish pattern with high confidence
+           - CALL: Bullish pattern with good confidence  
+           - NEUTRAL: No clear pattern or mixed signals
+           - PUT: Bearish pattern with good confidence
+           - STRONG_PUT: Very bearish pattern with high confidence
         
-        3. TRADING SIGNALS:
-           - Based on patterns and S/R levels, suggest CALL or PUT options
-           - Provide entry points, targets, and stop losses
-           - Rate overall confidence (0-100%)
-        
-        Return response in this exact JSON format:
+        You MUST respond with this exact JSON format and identify a SPECIFIC pattern name:
         {{
             "support_levels": [
-                {{"price": 150.50, "strength": "STRONG", "touches": 3, "description": "Major support from previous lows"}},
+                {{"price": {current_price * 0.95:.2f}, "strength": "MODERATE", "touches": 2, "description": "Key support from recent lows at ${current_price * 0.95:.2f}"}},
+                {{"price": {current_price * 0.92:.2f}, "strength": "STRONG", "touches": 3, "description": "Major support zone from previous consolidation"}}
             ],
             "resistance_levels": [
-                {{"price": 165.00, "strength": "MODERATE", "touches": 2, "description": "Previous high resistance"}},
+                {{"price": {current_price * 1.05:.2f}, "strength": "MODERATE", "touches": 2, "description": "Resistance from recent highs at ${current_price * 1.05:.2f}"}},
+                {{"price": {current_price * 1.08:.2f}, "strength": "STRONG", "touches": 3, "description": "Strong overhead resistance level"}}
             ],
             "patterns": [
-                {{"type": "Double Bottom", "confidence": 85, "description": "Clear double bottom formation", "signal": "CALL", "entry_point": 155.00, "target": 168.00, "stop_loss": 148.00}}
+                {{"type": "[SPECIFIC_PATTERN_NAME]", "confidence": 75, "description": "Clear [pattern name] formation identified with [specific details about the pattern]", "signal": "CALL", "entry_point": {current_price:.2f}, "target": {current_price * 1.06:.2f}, "stop_loss": {current_price * 0.96:.2f}}}
             ],
             "overall_signal": "CALL",
-            "confidence": 78,
-            "summary": "Strong bullish signals with double bottom pattern and key support holding. Consider CALL options with entry around $155."
+            "confidence": 75,
+            "summary": "Identified [specific pattern] on {ticker} {timeframe} chart. Pattern suggests [bullish/bearish] outlook with entry around ${current_price:.2f}."
         }}
+        
+        REMEMBER: You must identify a SPECIFIC chart pattern name, not generic terms. Analyze the price sequence carefully.
         """
         
         # Use GPT-4o for analysis
