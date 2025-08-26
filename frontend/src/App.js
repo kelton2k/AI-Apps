@@ -284,13 +284,21 @@ function App() {
 
                 {/* Detailed Analysis Tabs */}
                 <Card className="shadow-lg border-slate-200">
-                  <Tabs defaultValue="levels" className="w-full">
+                  <Tabs defaultValue="chart" className="w-full">
                     <CardHeader className="bg-slate-50 border-b border-slate-200">
-                      <TabsList className="grid w-full grid-cols-2">
+                      <TabsList className="grid w-full grid-cols-3">
+                        <TabsTrigger value="chart" className="flex items-center space-x-2">
+                          <ChartIcon className="w-4 h-4" />
+                          <span>Price Chart</span>
+                        </TabsTrigger>
                         <TabsTrigger value="levels">Support & Resistance</TabsTrigger>
                         <TabsTrigger value="patterns">Chart Patterns</TabsTrigger>
                       </TabsList>
                     </CardHeader>
+                    
+                    <TabsContent value="chart" className="p-0">
+                      <StockChart analysis={analysis} rawData={analysis.raw_data} />
+                    </TabsContent>
                     
                     <TabsContent value="levels" className="p-6">
                       <div className="space-y-4">
