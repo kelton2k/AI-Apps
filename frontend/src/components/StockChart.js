@@ -223,11 +223,11 @@ const StockChart = ({ analysis, rawData }) => {
           </CardTitle>
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-green-500 rounded-sm"></div>
+              <div className="w-3 h-3 bg-blue-600 rounded-sm"></div>
               <span className="text-sm text-slate-600">Bullish</span>
             </div>
             <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-red-500 rounded-sm"></div>
+              <div className="w-3 h-3 bg-black rounded-sm"></div>
               <span className="text-sm text-slate-600">Bearish</span>
             </div>
             <div className="flex items-center space-x-2">
