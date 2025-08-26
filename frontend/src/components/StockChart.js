@@ -248,12 +248,12 @@ const StockChart = ({ analysis, rawData }) => {
               data={chartData}
               margin={{
                 top: 10,
-                right: 20,
+                right: 15,
                 left: 10,
                 bottom: 10,
               }}
               barCategoryGap={0}
-              maxBarSize={4}
+              maxBarSize={3}
             >
               <CartesianGrid 
                 strokeDasharray="3 3" 
