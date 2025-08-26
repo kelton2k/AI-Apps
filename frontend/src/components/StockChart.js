@@ -264,10 +264,12 @@ const StockChart = ({ analysis, rawData }) => {
                 dataKey="date"
                 tickFormatter={(date) => format(new Date(date), 'MMM dd')}
                 className="text-slate-600"
-                fontSize={11}
+                fontSize={10}
                 tick={{ fill: '#64748b' }}
                 interval="preserveStartEnd"
-                tickCount={8}
+                tickCount={6}
+                axisLine={false}
+                tickLine={false}
               />
               <YAxis 
                 domain={[priceRange.min, priceRange.max]}
